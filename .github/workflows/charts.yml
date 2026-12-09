@@ -2,11 +2,18 @@ name: 인기곡 모으기
 
 on:
   schedule:
-    - cron: '17 1 4 * *' # 매달 4일 오전 10시 17분 (한국 시간)
+    - cron: '17 1 4 * *' # 매달 4일 오전 10시 17분 (한국 시간) — 인기곡 · 빠진 번호 · 신곡
+    - cron: '37 1 * * 1' # 매주 월요일 오전 10시 37분 (한국 시간) — 신곡만 (2026-12-09)
   workflow_dispatch: # Actions 화면에서 'Run workflow'로 바로 실행
+    inputs:
+      only:
+        description: '무엇을 모을지 (all = 모두, news = 신곡만)'
+        type: choice
+        options: [all, news]
+        default: all
 
 permissions:
-  contents: write # 바뀐 charts.json을 올리기 위해
+  contents: write # 바뀐 charts.json · extra.json · news.json 을 올리기 위해
 
 jobs:
   collect:
@@ -22,16 +29,22 @@ jobs:
           pip install 'playwright>=1.50'
           python -m playwright install --with-deps chromium
       - name: TJ·금영 인기곡 모으기
+        if: ${{ github.event.schedule != '37 1 * * 1' && inputs.only != 'news' }} # 매주 실행은 신곡만
         run: python collect.py
       - name: TJ 빠진 번호 모으기 (extra.json)
-        if: ${{ !cancelled() }} # 인기곡 모으기가 실패해도 한다
+        if: ${{ !cancelled() && github.event.schedule != '37 1 * * 1' && inputs.only != 'news' }} # 인기곡 모으기가 실패해도 한다
         continue-on-error: true # 이게 실패해도 인기곡은 올린다
         run: python collect.py --extra
-      - name: 바뀌었으면 올리기 (charts.json · extra.json · debug 폴더)
+      - name: TJ·금영 이달의 신곡 모으기 (news.json, 메아리)
+        if: ${{ !cancelled() }}
+        continue-on-error: true # 이게 실패해도 인기곡은 올린다
+        run: python collect.py --news
+      - name: 바뀌었으면 올리기 (charts.json · extra.json · news.json · debug 폴더)
         if: ${{ !cancelled() }} # 모으기가 실패해도 debug 폴더(실패한 화면 모양)는 올린다
         run: |
           git add charts.json
           git add extra.json 2>/dev/null || true # 아직 없으면 건너뜀
+          git add news.json 2>/dev/null || true
           git add -A debug 2>/dev/null || true # debug 폴더가 없으면(전에도 없었으면) 건너뜀
           if git diff --cached --quiet; then
             echo "바뀐 것이 없어요"

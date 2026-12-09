@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TJ·금영 노래방 인기곡을 모아 charts.json을 새로 만든다.
 `--extra`로 실행하면 대신 TJ 곡 목록 자료에 빠진 번호를 모아 extra.json을 만든다 (아래 '빠진 번호' 참고).
+`--news`로 실행하면 대신 TJ·금영 '이달의 신곡'을 모아 news.json을 만든다 (아래 '신곡' 참고 — 메아리만 씀, 매주).
 
 - 매달 GitHub Actions에서 실행된다 (.github/workflows/charts.yml). PC에서 직접 실행해도 된다.
 - 목록마다 따로 가져오고, 못 가져온 목록은 지난 charts.json 내용을 그대로 둔다.
@@ -764,8 +765,112 @@ def collect_extra():
     print('\n'.join(report + ['extra.json 저장: ' + out['version']]))
 
 
+# ---------------------------------------------------------------------------
+# 신곡 (news.json) — 2026-12-09 메아리 0.6.13
+# 인기곡과 따로, 인기와 상관없이 새로 나온 곡. 매주 모은다(인기곡 charts.json 은 매달 그대로 — 기존 'YouTube 노래방' 앱은
+# charts.json 이 바뀌면 받을지 물어서, 신곡을 거기 넣으면 매주 물어보게 됨). 메아리만 news.json 을 받는다.
+# - TJ: tjmedia.com 반주곡 → 최신곡 (이달 목록, 화면이 스크립트로 채움 → 사이트가 받은 JSON 이나 화면 글자에서 읽음)
+# - 금영: kysing.kr 이달의 신곡 (10곡씩 여러 쪽, 제목 순) → 쪽을 넘기며 모두 모음
+# - 곡 번호가 큰(나중에 등록된) 순으로 NEWS_KEEP 곡. 못 가져온 목록은 지난 news.json 그대로
+# ---------------------------------------------------------------------------
+NEWS = ROOT / 'news.json'
+NEWS_META = {
+    'tjnew': dict(title='TJ 이달의 신곡', kw='TJ 신곡', big='NEW', src='TJ', sub='TJ미디어 최신곡', c=['#f2b544', '#2a1a05'], br='TJ'),
+    'kynew': dict(title='금영 이달의 신곡', kw='금영 신곡', big='NEW', src='금영', sub='금영 이달의 신곡', c=['#c93f27', '#fff4ef'], br='KY'),
+}
+NEWS_SOURCES = [
+    ('tjnew', ['https://www.tjmedia.com/song/recent_song']),
+    ('kynew', ['https://kysing.kr/latest/'] + ['https://kysing.kr/latest/?s_page=%d' % k for k in range(2, 31)]),
+]
+NEWS_KEEP = 50
+NEWS_MIN = 10  # 이보다 적게 읽히면 실패로 본다
+
+
+def collect_news_list(page, lid, urls, log):
+    """쪽마다 읽어 모은다. 새로 더해지는 곡이 없는 쪽이 나오면 거기서 그만 (마지막 쪽 뒤)"""
+    rows, vias = [], []
+    for k, url in enumerate(urls):
+        caught = []
+        handler = lambda r, c=caught: c.append(r)
+        page.on('response', handler)
+        try:
+            log.append('== 주소: ' + url)
+            page.goto(url, wait_until='networkidle', timeout=45000)
+            page.wait_for_timeout(1500)
+            got, via = read_page(page, caught, log)
+        except Exception as e:
+            if k == 0:
+                raise
+            log.append('  쪽 못 읽음 — 여기서 그만: ' + str(e).splitlines()[0][:120])
+            break
+        finally:
+            page.remove_listener('response', handler)
+        seen = {y[0] for y in rows}
+        add = [x for x in got if x[0] not in seen]
+        log.append('  %d줄 읽음 · 새로 %d곡' % (len(got), len(add)))
+        if k > 0 and not add:
+            break
+        rows += add
+        vias.append(via)
+    if len(rows) < NEWS_MIN:
+        raise RuntimeError('%d곡만 읽혔어요 (최소 %d곡)' % (len(rows), NEWS_MIN))
+    return rows, ' / '.join(dict.fromkeys(v for v in vias if v))
+
+
+def collect_news():
+    for lid, _ in NEWS_SOURCES:  # 지난번 실패 기록은 지움 (이번 것만 남김)
+        for f in DEBUG.glob(lid + '.*'):
+            f.unlink()
+    old = json.loads(NEWS.read_text(encoding='utf-8')) if NEWS.exists() else {'lists': []}
+    old_lists = {l['id']: l for l in old.get('lists', [])}
+    got, report = {}, []
+    with sync_playwright() as pw:
+        br = pw.chromium.launch()
+        page = br.new_context(locale='ko-KR', timezone_id='Asia/Seoul', viewport={'width': 1366, 'height': 900},
+                              user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36').new_page()
+        for lid, urls in NEWS_SOURCES:
+            log = []
+            try:
+                rows, via = collect_news_list(page, lid, urls, log)
+                # 번호 큰(나중에 등록된) 순 — 사이트는 제목 순(금영)이라 순서에 뜻이 없음
+                rows = sorted(rows, key=lambda r: -int(r[0]))
+                got[lid] = rows[:NEWS_KEEP]
+                report.append('%-6s 성공 %3d곡 중 %d곡  번호 %s~%s  (%s)' % (lid, len(rows), len(got[lid]), got[lid][-1][0], got[lid][0][0], via))
+                report.append('       앞 5곡: ' + ' / '.join('%s %s - %s' % tuple(r[:3]) for r in got[lid][:5]))
+            except Exception as e:
+                report.append('%-6s 실패 — %s (지난 목록 그대로)' % (lid, str(e).splitlines()[0][:150]))
+                try:
+                    save_debug(page, lid, e, log)
+                    report.append('       화면 모양 저장: debug/%s.txt · .html · .jpg' % lid)
+                except Exception as e2:
+                    report.append('       화면 모양 저장 실패: %s' % str(e2).splitlines()[0][:150])
+        br.close()
+    print('\n'.join(report))
+    if not got:
+        print('신곡을 하나도 못 가져왔어요.', file=sys.stderr)
+        sys.exit(1)
+    lists = []
+    for lid, _ in NEWS_SOURCES:
+        if lid in got:
+            lists.append(dict(id=lid, **NEWS_META[lid], rows=got[lid]))
+        elif lid in old_lists:
+            lists.append(old_lists[lid])
+    if lists == old.get('lists'):
+        print('바뀐 신곡이 없어요')
+        return
+    now = datetime.datetime.now(KST)
+    out = {'version': now.strftime('%Y-%m-%d'), 'label': '%d월 %d일' % (now.month, now.day), 'note': '이달의 신곡 · 자동 수집 · 번호 큰 순', 'lists': lists}
+    txt = json.dumps(out, ensure_ascii=False, indent=1)
+    txt = re.sub(r'\[\n\s+(\d+),\n\s+("(?:[^"\\]|\\.)*"),\n\s+("(?:[^"\\]|\\.)*")\n\s+\]', r'[\1, \2, \3]', txt)
+    txt = re.sub(r'\[\n\s+("#[0-9a-fA-F]{6}"),\n\s+("#[0-9a-fA-F]{6}")\n\s+\]', r'[\1, \2]', txt)
+    NEWS.write_text(txt + '\n', encoding='utf-8')
+    print('news.json 저장: ' + out['version'])
+
+
 if __name__ == '__main__':
     if '--extra' in sys.argv[1:]:
         collect_extra()
+    elif '--news' in sys.argv[1:]:
+        collect_news()
     else:
         main()
