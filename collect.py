@@ -791,7 +791,7 @@ def collect_extra():
 # charts.json 이 바뀌면 받을지 물어서, 신곡을 거기 넣으면 매주 물어보게 됨). 메아리만 news.json 을 받는다.
 # - TJ: tjmedia.com 반주곡 → 최신곡 (이달 목록, 화면이 스크립트로 채움 → 사이트가 받은 JSON 이나 화면 글자에서 읽음)
 # - 금영: kysing.kr 이달의 신곡 (10곡씩 여러 쪽, 제목 순) → 쪽을 넘기며 모두 모음
-# - 곡 번호가 큰(나중에 등록된) 순으로 NEWS_KEEP 곡. 못 가져온 목록은 지난 news.json 그대로
+# - 이달 신곡 전부(번호 큰 순, NEWS_KEEP 까지). 30곡 고르기는 앱이 함. 못 가져온 목록은 지난 news.json 그대로
 # ---------------------------------------------------------------------------
 NEWS = ROOT / 'news.json'
 NEWS_META = {
@@ -802,7 +802,7 @@ NEWS_SOURCES = [
     ('tjnew', ['https://www.tjmedia.com/song/recent_song']),
     ('kynew', ['https://kysing.kr/latest/'] + ['https://kysing.kr/latest/?s_page=%d' % k for k in range(2, 31)]),
 ]
-NEWS_KEEP = 50
+NEWS_KEEP = 400  # (2026-12-09) 이달 신곡 전부 — 몇 곡을 어떤 순서로 보일지는 앱(메아리 0.6.14)이 고름. 400 은 사이트가 바뀌어 엉뚱하게 많이 읽힐 때의 안전선
 NEWS_MIN = 10  # 이보다 적게 읽히면 실패로 본다
 
 

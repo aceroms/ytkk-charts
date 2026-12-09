@@ -10,7 +10,7 @@
 ## 신곡 (news.json, 2026-12-09 — 메아리만 씀)
 
 - 매주 월요일 오전 10시 37분쯤 `collect.py --news`가 TJ 최신곡(`tjmedia.com/song/recent_song`)과 금영 이달의 신곡(`kysing.kr/latest/`, 10곡씩 여러 쪽)을 모아 `news.json`을 만들어요. 매달 4일 실행에서도 함께 해요.
-- 목록마다 곡 번호가 큰(나중에 등록된) 순으로 50곡. 못 가져온 목록은 지난 `news.json` 그대로, 화면 모양은 `debug/tjnew.*`·`debug/kynew.*`.
+- 목록마다 이달 신곡 전부(곡 번호가 큰 순). 그중 30곡을 고르는 건 메아리가 해요(인기곡에도 든 곡 → 부른 적 있는 가수 → 남는 자리는 부른 갈래 비율대로). 못 가져온 목록은 지난 `news.json` 그대로, 화면 모양은 `debug/tjnew.*`·`debug/kynew.*`.
 - 인기곡 `charts.json`과 따로 둔 까닭: 기존 'YouTube 노래방' 앱은 `charts.json`이 바뀌면 받을지 물어봐요. 신곡을 거기 넣으면 매주 물어보게 돼요. 메아리는 `news.json`을 따로 받아 '신곡' 탭으로 보여 줘요(인기곡 TOP 100 에도 든 곡은 '인기 ○위').
 - 손으로 신곡만 모으기: **Actions → 인기곡 모으기 → Run workflow → only: news**. 1~2분이면 끝나요(인기곡·빠진 번호는 안 함).
 
