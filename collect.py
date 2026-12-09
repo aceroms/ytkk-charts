@@ -271,8 +271,28 @@ def same_as(rows, others):
     return next((k for k, v in others.items() if len(head) >= 10 and [x[0] for x in v[:20]] == head), None)
 
 
+HIDDEN = re.compile('[\u200b-\u200f\u2060\ufeff\ufe0e\ufe0f]')  # 사이트 글자에 섞인 보이지 않는 글자 (TJ: 폭 없는 빈칸 · 이모지 모양 고르개)
+
+
+def tidy(rows):
+    """보이지 않는 글자를 빼고, 잘려 '..'으로 끝난 가수는 '..'과 끝 쉼표를 뗀다 (금영: '코드 쿤스트,WOODZ..')"""
+    out = []
+    for n, t, a in rows:
+        t = HIDDEN.sub('', t).strip()
+        a = HIDDEN.sub('', a).strip()
+        if CUT_TAIL.search(a):
+            a = CUT_TAIL.sub('', a).rstrip(' ,')
+        out.append([n, t, a])
+    return out
+
+
 def read_page(page, caught, log):
     """먼저 사이트가 받아 온 JSON에서, 없으면 화면 글자에서 곡 줄을 읽는다 → (곡 줄, 읽은 곳)"""
+    got, via = read_page_raw(page, caught, log)
+    return tidy(got), via
+
+
+def read_page_raw(page, caught, log):
     got, via = [], ''
     for r in caught:
         if r.request.resource_type not in ('xhr', 'fetch') and 'json' not in (r.headers.get('content-type') or ''):
