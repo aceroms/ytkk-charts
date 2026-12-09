@@ -2,10 +2,17 @@
 
 프로젝터의 **YouTube 노래방** 앱이 받아 가는 TJ·금영 노래방 인기곡 목록입니다 (개인 사용).
 
-- 매달 4일 오전 10시쯤 GitHub Actions가 `collect.py`로 TJ·금영 사이트의 인기곡을 모아 `charts.json`을 새로 만듭니다.
+- 매달 4일 오전 10시쯤 GitHub Actions가 `collect.py`로 TJ·금영 사이트의 인기곡을 모아 `charts.json`을 새로 만듭니다. (신곡은 아래 '신곡' — 매주)
 - TV는 일주일에 한 번 `https://raw.githubusercontent.com/aceroms/ytkk-charts/main/charts.json`을 확인하고, 새 목록이면 "받을까요?"라고 물어봅니다.
 - 목록 하나를 못 가져오면 그 목록은 지난 내용을 그대로 둡니다. 하나도 못 가져오면 Actions가 실패(빨간 표시)로 끝나고 `charts.json`은 바뀌지 않습니다.
 - 같은 실행에서 `collect.py --extra`가 **TJ 곡 목록 자료에 빠진 번호**(예: 28000~28699번 일본 곡)를 TJ 사이트에서 하나씩 찾아 `extra.json`에 모읍니다. TV는 곡 목록을 확인할 때(일주일에 한 번) 이 파일도 받아서, 곡 목록에 없는 번호만 더합니다. 묻지 않아요.
+
+## 신곡 (news.json, 2026-12-09 — 메아리만 씀)
+
+- 매주 월요일 오전 10시 37분쯤 `collect.py --news`가 TJ 최신곡(`tjmedia.com/song/recent_song`)과 금영 이달의 신곡(`kysing.kr/latest/`, 10곡씩 여러 쪽)을 모아 `news.json`을 만들어요. 매달 4일 실행에서도 함께 해요.
+- 목록마다 곡 번호가 큰(나중에 등록된) 순으로 50곡. 못 가져온 목록은 지난 `news.json` 그대로, 화면 모양은 `debug/tjnew.*`·`debug/kynew.*`.
+- 인기곡 `charts.json`과 따로 둔 까닭: 기존 'YouTube 노래방' 앱은 `charts.json`이 바뀌면 받을지 물어봐요. 신곡을 거기 넣으면 매주 물어보게 돼요. 메아리는 `news.json`을 따로 받아 '신곡' 탭으로 보여 줘요(인기곡 TOP 100 에도 든 곡은 '인기 ○위').
+- 손으로 신곡만 모으기: **Actions → 인기곡 모으기 → Run workflow → only: news**. 1~2분이면 끝나요(인기곡·빠진 번호는 안 함).
 
 ## 처음 한 번 (핸드폰으로도 돼요)
 
@@ -28,8 +35,9 @@
 |---|---|
 | `charts.json` | TV가 받는 목록. 처음 파일은 앱에 들어 있던 11월 12일 목록과 같아요 (그래서 TV가 묻지 않아요) |
 | `collect.py` | 모으는 프로그램 (Python + Playwright). 위쪽 `SOURCES`에 주소와 누를 탭 이름이 있어요 |
+| `news.json` | (메아리) TJ·금영 이달의 신곡, 매주 월요일. 처음 실행 전에는 없어요 |
 | `extra.json` | TJ 빠진 번호 목록 (`rows` 찾은 곡 · `none` 사이트에도 없던 번호와 확인한 날). 처음 실행 전에는 없어요 |
-| `.github/workflows/charts.yml` | 매달 자동 실행 설정 |
+| `.github/workflows/charts.yml` | 자동 실행 설정 (매달 4일 모두 · 매주 월요일 신곡만) |
 | `debug/` | 못 가져온 목록의 화면 모양 (목록.txt 요약 · .html · .jpg). 다 성공하면 없어져요 |
 
 ## charts.json 모양
