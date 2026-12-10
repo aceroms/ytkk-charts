@@ -1,0 +1,6 @@
+{
+  "note": "ja.py 고침 파일. go = 표본 검토가 끝나 전부 만들어도 되는지. songs = {번호 열쇠(T52446 · K44656): {ko, read, tie, read2 중 고칠 것}}, artists = {가수 이름 그대로: 한글 이름}. ja.json 을 쓸 때 덮어써요.",
+  "go": false,
+  "songs": {},
+  "artists": {}
+}

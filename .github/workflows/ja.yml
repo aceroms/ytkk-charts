@@ -1,0 +1,49 @@
+name: 일본 곡 한국어 뜻
+
+on:
+  schedule:
+    - cron: '23 9 * * *' # 매일 오후 6시 23분 (한국 시간) — Gemini 하루 한도가 오후 5시에 다시 차요
+  workflow_dispatch: # Actions 화면에서 'Run workflow'로 바로 실행
+    inputs:
+      what:
+        description: 'auto = 알아서 (처음엔 표본 200곡 → 검토 뒤 전부, 그다음엔 새 곡만) · sample = 표본 다시'
+        type: choice
+        options: [auto, sample]
+        default: auto
+
+permissions:
+  contents: write # 바뀐 ja.json · ja-sample.json 을 올리기 위해
+
+concurrency:
+  group: ytkk-charts-push # 인기곡 모으기와 동시에 올리지 않게
+  cancel-in-progress: false
+
+jobs:
+  ja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # 한 번에 40분까지 묻고, 나머지는 다음 날 이어서
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: 준비 (사전 읽기 pykakasi)
+        run: pip install 'pykakasi==2.3.0'
+      - name: 한국어 뜻 만들기 (ja.py)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JA_TRIGGER: ${{ github.event_name }}
+        run: python ja.py --${{ inputs.what || 'auto' }}
+      - name: 바뀌었으면 올리기 (ja.json · ja-sample.json)
+        if: ${{ !cancelled() }} # 한도·실패로 멈춰도 그때까지 만든 것은 올린다
+        run: |
+          git add ja.json ja-sample.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "바뀐 것이 없어요"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "일본 곡 한국어 뜻 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git pull --rebase
+          git push

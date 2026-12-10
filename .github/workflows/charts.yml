@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write # 바뀐 charts.json · extra.json · news.json 을 올리기 위해
 
+concurrency:
+  group: ytkk-charts-push # 일본 곡 한국어 뜻(ja.yml)과 동시에 올리지 않게
+  cancel-in-progress: false
+
 jobs:
   collect:
     runs-on: ubuntu-latest
@@ -53,4 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "인기곡 목록 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git pull --rebase
           git push
