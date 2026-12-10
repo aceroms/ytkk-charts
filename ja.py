@@ -353,8 +353,9 @@ read — 본제목을 일본어로 읽은 소리를 한글로. 본제목에 한�
 - 본제목에 섞인 영어·로마자는 뺀다.
 
 tie — 괄호 속이 쓰인 곳(애니·영화·드라마·게임·CM·방송의 주제가·삽입곡)이면 한국어로, 아니면 ""
-- 모양: 갈래 '작품' 쓰임. ((映画 'バクマン' OST) → 영화 '바쿠만' OST, (TVアニメ '推しの子' OP) → 애니 '최애의 아이' OP, ('SoftBank music project' CM) → 소프트뱅크 CM, (TVアニメ 'チ。 ―地球の運動について―' OST) → 애니 '지。 -지구의 운동에 대하여-' OST)
-- 갈래는 애니 · 극장판 · 영화 · 드라마 · 게임 · 특촬 · CM · 방송 · 기타 중에서 고른다. 작품 이름은 한국 정식 제목이 있으면 그것, 없으면 한글 표기.
+- 모양: 갈래 '작품' 쓰임. ((映画 'バクマン' OST) → 영화 '바쿠만' OST, (TVアニメ '推しの子' OP) → 애니 '최애의 아이' OP, (TVアニメ 'チ。 ―地球の運動について―' OST) → 애니 '지。 -지구의 운동에 대하여-' OST)
+- 갈래는 애니 · 극장판 · 영화 · 드라마 · 게임 · 특촬 · 방송 · 기타 중에서 고른다. 작품 이름은 한국 정식 제목이 있으면 그것(시즌·부제까지 원문과 같은 것), 없으면 한글 표기.
+- CM 은 갈래 자리에 회사 이름: (資生堂 'ANESSA' CM) → 시세이도 '아네사' CM, ('SoftBank music project' CM) → 소프트뱅크 CM. 'CM' 을 두 번 쓰지 않는다.
 - 쓰임은 원문에 있는 것만 짧게 (OP · ED · OST · 주제가 · 삽입곡 · 테마곡).
 - feat·ver·remix·가수 이름·다른 언어 제목 같은 괄호는 ""."""
 
@@ -517,7 +518,9 @@ def tidy_song(s, r):
 
 def tidy_artist(r):
     ko = clean(r.get('ko'))
-    if RE_KANA.search(ko) or RE_HAN.search(ko) or not RE_KO.search(ko) or re.search('[A-Za-z]', ko):
+    # 'feat.'·'with'·'vs' 같은 이음말은 영어 그대로 둬도 됨 (표본에서 'OSTER project feat.初音ミク' 7명이 빈칸이었음)
+    bare = re.sub(r'(?i)\b(feat|ft|with|vs)\b\.?', '', ko)
+    if RE_KANA.search(ko) or RE_HAN.search(ko) or not RE_KO.search(ko) or re.search('[A-Za-z]', bare):
         ko = ''
     return ko
 
@@ -643,7 +646,8 @@ def run_full(gem, songs, artists, log):
             s = {'t': r['t'], 'bt': base_title(r['t'])}
             done_s[r['k']] = tidy_song(s, r)
     for r in smp.get('artists', []):
-        done_a.setdefault(r['n'], tidy_artist(r))
+        if tidy_artist(r):  # 빈칸이었던 가수는 다시 묻는다
+            done_a.setdefault(r['n'], tidy_artist(r))
     have = set()
     for k in done_s:
         have.update(k.split())
