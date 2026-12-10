@@ -46,7 +46,7 @@ NOREBANG = 'https://raw.githubusercontent.com/kirin765/norebang-data/'
 API = os.environ.get('JA_API') or 'https://generativelanguage.googleapis.com/v1beta/'  # JA_API 는 시험용
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
-SONG_BATCH = 150  # 한 번에 묻는 곡 수
+SONG_BATCH = 250  # 한 번에 묻는 곡 수 (2026-12-10: 150 → 250 — 무료 한도가 하루 Flash 20번 안팎이라 요청 수를 줄임, 150곡 응답 45초 안팎)
 ARTIST_BATCH = 250  # 한 번에 묻는 가수 수
 SAMPLE_N = 200  # 표본 곡 수
 SEED = 20261210  # 표본 고르기 (같은 곡 목록이면 같은 표본)
