@@ -1,5 +1,5 @@
 {
-  "note": "ja.py 고침 파일. go = 표본 검토가 끝나 전부 만들어도 되는지. songs = {번호 열쇠(T52446 · K44656): {ko, read, tie, read2 중 고칠 것}}, artists = {가수 이름 그대로: 한글 이름}. ja.json 을 쓸 때 덮어써요. 2026-12-10 표본 200곡 검토(Claude)에서 고친 것.",
+  "note": "ja.py 고침 파일. go = 표본 검토가 끝나 전부 만들어도 되는지. songs = {번호 열쇠(T52446 · K44656): {ko, read, tie, read2 중 고칠 것}}, artists = {일본 곡 가수 이름 그대로: 한글 이름}, kart = {영어·로마자 이름 가수 그대로: [한글 이름, 다른 한글 이름…]} (0.7.8 — Gemini 에 묻기 전에도 ja.json 에 들어가고, 적힌 가수는 묻지 않음). ja.json 을 쓸 때 덮어써요. 2026-12-10 표본 200곡 검토(Claude)에서 고친 것 · kart 는 2026-12-10 곡이 많은 가수 150명쯤을 Claude 가 먼저 적어 둔 것.",
   "go": true,
   "songs": {
     "T28832": {
@@ -39,5 +39,475 @@
   "artists": {
     "SIAM SHADE": "샴 셰이드",
     "Buono!": "부오노"
+  },
+  "kart": {
+    "MC THE MAX": [
+      "엠씨더맥스"
+    ],
+    "DAY6": [
+      "데이식스"
+    ],
+    "10CM": [
+      "십센치"
+    ],
+    "NCT DREAM": [
+      "엔시티 드림"
+    ],
+    "K.Will": [
+      "케이윌"
+    ],
+    "Fly To The Sky": [
+      "플라이 투 더 스카이"
+    ],
+    "V.O.S": [
+      "브이오에스"
+    ],
+    "BTOB": [
+      "비투비"
+    ],
+    "4MEN": [
+      "포맨"
+    ],
+    "AKMU": [
+      "악뮤",
+      "악동뮤지션"
+    ],
+    "KCM": [
+      "케이씨엠"
+    ],
+    "Beatles": [
+      "비틀즈"
+    ],
+    "Taylor Swift": [
+      "테일러 스위프트"
+    ],
+    "Ariana Grande": [
+      "아리아나 그란데"
+    ],
+    "WAX": [
+      "왁스"
+    ],
+    "god": [
+      "지오디"
+    ],
+    "tei": [
+      "테이"
+    ],
+    "Bobby Kim": [
+      "바비킴"
+    ],
+    "MC Sniper": [
+      "엠씨 스나이퍼"
+    ],
+    "DJ DOC": [
+      "디제이 디오씨"
+    ],
+    "M TO M": [
+      "엠투엠"
+    ],
+    "BIG Naughty": [
+      "빅나티"
+    ],
+    "HYNN": [
+      "흰",
+      "박혜원"
+    ],
+    "ASH ISLAND": [
+      "애쉬 아일랜드"
+    ],
+    "Mariah Carey": [
+      "머라이어 캐리"
+    ],
+    "GOT7": [
+      "갓세븐"
+    ],
+    "LUCY": [
+      "루시"
+    ],
+    "iKON": [
+      "아이콘"
+    ],
+    "Avril Lavigne": [
+      "에이브릴 라빈"
+    ],
+    "Maroon 5": [
+      "마룬 파이브",
+      "마룬5"
+    ],
+    "Ed Sheeran": [
+      "에드 시런"
+    ],
+    "2AM": [
+      "투에이엠"
+    ],
+    "Justin Bieber": [
+      "저스틴 비버"
+    ],
+    "BOYNEXTDOOR": [
+      "보이넥스트도어"
+    ],
+    "ITZY": [
+      "있지"
+    ],
+    "The One": [
+      "더원"
+    ],
+    "Britney Spears": [
+      "브리트니 스피어스"
+    ],
+    "H.O.T": [
+      "에이치오티"
+    ],
+    "B1A4": [
+      "비원에이포"
+    ],
+    "SeeYa": [
+      "씨야"
+    ],
+    "G-DRAGON": [
+      "지드래곤"
+    ],
+    "WOODZ": [
+      "우즈"
+    ],
+    "ZEROBASEONE": [
+      "제로베이스원"
+    ],
+    "Eminem": [
+      "에미넴"
+    ],
+    "Rihanna": [
+      "리한나"
+    ],
+    "UN": [
+      "유엔"
+    ],
+    "CHEEZE": [
+      "치즈"
+    ],
+    "Linkin Park": [
+      "린킨 파크"
+    ],
+    "Leellamarz": [
+      "릴러말즈"
+    ],
+    "Verbal Jint": [
+      "버벌진트"
+    ],
+    "STAYC": [
+      "스테이씨"
+    ],
+    "CAN": [
+      "캔"
+    ],
+    "WINNER": [
+      "위너"
+    ],
+    "pH-1": [
+      "피에이치원"
+    ],
+    "Michael Jackson": [
+      "마이클 잭슨"
+    ],
+    "KISS OF LIFE": [
+      "키스오브라이프"
+    ],
+    "Sik-K": [
+      "식케이"
+    ],
+    "San E": [
+      "산이"
+    ],
+    "Drake": [
+      "드레이크"
+    ],
+    "NCT U": [
+      "엔시티 유"
+    ],
+    "Queen": [
+      "퀸"
+    ],
+    "THE S#ARP": [
+      "샵"
+    ],
+    "BLACKPINK": [
+      "블랙핑크"
+    ],
+    "NCT WISH": [
+      "엔시티 위시"
+    ],
+    "Coldplay": [
+      "콜드플레이"
+    ],
+    "Westlife": [
+      "웨스트라이프"
+    ],
+    "Madonna": [
+      "마돈나"
+    ],
+    "Backstreet Boys": [
+      "백스트리트 보이즈"
+    ],
+    "Beyonce": [
+      "비욘세"
+    ],
+    "BE'O": [
+      "비오"
+    ],
+    "Xdinary Heroes": [
+      "엑스디너리 히어로즈"
+    ],
+    "AB6IX": [
+      "에이비식스"
+    ],
+    "Billie Eilish": [
+      "빌리 아일리시"
+    ],
+    "Sweet Sorrow": [
+      "스윗소로우"
+    ],
+    "2NE1": [
+      "투애니원"
+    ],
+    "QWER": [
+      "큐더블유이알"
+    ],
+    "NO:EL": [
+      "노엘"
+    ],
+    "Elvis Presley": [
+      "엘비스 프레슬리"
+    ],
+    "Tim": [
+      "팀"
+    ],
+    "NMIXX": [
+      "엔믹스"
+    ],
+    "tripleS": [
+      "트리플에스"
+    ],
+    "fromis_9": [
+      "프로미스나인"
+    ],
+    "YENA": [
+      "최예나",
+      "예나"
+    ],
+    "Sam Smith": [
+      "샘 스미스"
+    ],
+    "Green Day": [
+      "그린 데이"
+    ],
+    "B.A.P": [
+      "비에이피"
+    ],
+    "NRG": [
+      "엔알지"
+    ],
+    "Bon Jovi": [
+      "본 조비"
+    ],
+    "Kelly Clarkson": [
+      "켈리 클락슨"
+    ],
+    "Celine Dion": [
+      "셀린 디온"
+    ],
+    "4minute": [
+      "포미닛"
+    ],
+    "Judas Priest": [
+      "주다스 프리스트"
+    ],
+    "CRAVITY": [
+      "크래비티"
+    ],
+    "Post Malone": [
+      "포스트 말론"
+    ],
+    "U-KISS": [
+      "유키스"
+    ],
+    "Christina Aguilera": [
+      "크리스티나 아길레라"
+    ],
+    "Nafla": [
+      "나플라"
+    ],
+    "Justhis": [
+      "저스디스"
+    ],
+    "Young K": [
+      "영케이"
+    ],
+    "Lady Gaga": [
+      "레이디 가가"
+    ],
+    "Muse": [
+      "뮤즈"
+    ],
+    "Lauv": [
+      "라우브"
+    ],
+    "The Weeknd": [
+      "위켄드",
+      "더 위켄드"
+    ],
+    "Kid Milli": [
+      "키드밀리"
+    ],
+    "Colde": [
+      "콜드"
+    ],
+    "Wanna One": [
+      "워너원"
+    ],
+    "FIFTY FIFTY": [
+      "피프티 피프티"
+    ],
+    "Chris Brown": [
+      "크리스 브라운"
+    ],
+    "Adele": [
+      "아델"
+    ],
+    "K2": [
+      "케이투",
+      "김성면"
+    ],
+    "Troye Sivan": [
+      "트로이 시반"
+    ],
+    "Bruno Mars": [
+      "브루노 마스"
+    ],
+    "Usher": [
+      "어셔"
+    ],
+    "Coogie": [
+      "쿠기"
+    ],
+    "Paul Blanco": [
+      "폴블랑코"
+    ],
+    "JAEHA": [
+      "재하"
+    ],
+    "Oasis": [
+      "오아시스"
+    ],
+    "Elton John": [
+      "엘튼 존"
+    ],
+    "Katy Perry": [
+      "케이티 페리"
+    ],
+    "Alicia Keys": [
+      "앨리샤 키스"
+    ],
+    "The Quiett": [
+      "더 콰이엇"
+    ],
+    "NewJeans": [
+      "뉴진스"
+    ],
+    "Jason Mraz": [
+      "제이슨 므라즈"
+    ],
+    "Whitney Houston": [
+      "휘트니 휴스턴"
+    ],
+    "Sweetbox": [
+      "스윗박스"
+    ],
+    "Sharp": [
+      "샵"
+    ],
+    "SF9": [
+      "에스에프나인"
+    ],
+    "RESCENE": [
+      "리센느"
+    ],
+    "Imagine Dragons": [
+      "이매진 드래곤스"
+    ],
+    "The Nuts": [
+      "더 넛츠"
+    ],
+    "8Eight": [
+      "에이트"
+    ],
+    "Ra.D": [
+      "라디"
+    ],
+    "Bee Gees": [
+      "비지스"
+    ],
+    "Supreme Team": [
+      "슈프림팀"
+    ],
+    "1TYM": [
+      "원타임"
+    ],
+    "BABYMONSTER": [
+      "베이비몬스터"
+    ],
+    "Olivia Rodrigo": [
+      "올리비아 로드리고"
+    ],
+    "B.I": [
+      "비아이"
+    ],
+    "Pink": [
+      "핑크"
+    ],
+    "DPR LIVE": [
+      "디피알 라이브"
+    ],
+    "Stevie Wonder": [
+      "스티비 원더"
+    ],
+    "Metallica": [
+      "메탈리카"
+    ],
+    "Radiohead": [
+      "라디오헤드"
+    ],
+    "JTL": [
+      "제이티엘"
+    ],
+    "Kanye West": [
+      "칸예 웨스트"
+    ],
+    "KickFlip": [
+      "킥플립"
+    ],
+    "One Direction": [
+      "원디렉션"
+    ],
+    "40": [
+      "포티"
+    ],
+    "Red Hot Chili Peppers": [
+      "레드 핫 칠리 페퍼스"
+    ],
+    "R.ef": [
+      "알이에프"
+    ],
+    "U2": [
+      "유투"
+    ],
+    "Stryper": [
+      "스트라이퍼"
+    ],
+    "CHAKRA": [
+      "샤크라"
+    ],
+    "Ravi": [
+      "라비"
+    ]
   }
 }

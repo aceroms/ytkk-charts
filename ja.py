@@ -7,7 +7,9 @@
   tie  = 괄호 속 쓰인 곳 (映画 'バクマン' OST → 영화 '바쿠만' OST)
 가수마다
   ko   = 한국 팬들이 쓰는 한글 이름 (サカナクション → 사카낙션)
-을 만들어 ja.json 에 모은다. 메아리는 곡 목록을 확인할 때 받아서 곡 줄 둘째 줄에 보여 주고, 찾기에도 쓴다.
+을 만들어 ja.json 에 모은다. (메아리 0.7.8~) 일본 곡이 다 끝나면 같은 실행이 이어서, 이름에 한글·가나·한자가 없는
+다른 가수(MC THE MAX · DAY6 · Taylor Swift …)의 한글 이름(엠씨더맥스 · 데이식스 · 테일러 스위프트, 알려진 한국 이름이
+따로 있으면 그것도 — BTS → 방탄소년단 · 비티에스)을 kart 에 모은다 (0.7.7 실기기: '엠씨더맥스'로 찾으면 안 나왔음). 메아리는 곡 목록을 확인할 때 받아서 곡 줄 둘째 줄에 보여 주고, 찾기에도 쓴다.
 
 - 일본 곡은 메아리와 같은 규칙으로 고른다 (같은 곡 TJ·금영 합치기 → 글자 → 같은 1000번대의 다수).
 - 가나만 있는 제목의 읽기는 메아리가 규칙으로 만들므로 read 는 한자가 든 제목만.
@@ -48,6 +50,7 @@ KST = datetime.timezone(datetime.timedelta(hours=9))
 
 SONG_BATCH = 250  # 한 번에 묻는 곡 수 (2026-12-10: 150 → 250 — 무료 한도가 하루 Flash 20번 안팎이라 요청 수를 줄임, 150곡 응답 45초 안팎)
 ARTIST_BATCH = 250  # 한 번에 묻는 가수 수
+KART_BATCH = 250  # (0.7.8) 다른 가수 한글 이름 — 한 번에 묻는 가수 수
 SAMPLE_N = 200  # 표본 곡 수
 SEED = 20261210  # 표본 고르기 (같은 곡 목록이면 같은 표본)
 WAIT = float(os.environ.get('JA_WAIT') or 13)  # 요청 사이 쉬는 초 (무료 분당 5번, JA_WAIT 는 시험용)
@@ -331,6 +334,34 @@ def japanese(rows):
     return songs, list(artists.values())
 
 
+def latin_only(s):
+    return bool(s) and not (RE_KO.search(s) or RE_KANA.search(s) or RE_HAN.search(s))
+
+
+def others(rows, jnames):
+    """(0.7.8) 이름에 한글·가나·한자가 없는 다른 가수 (일본 곡 가수 빼고) — 곡이 많은 가수부터.
+    메아리는 가수를 norm(이름)으로 묶으므로 'MC THE MAX' · 'M.C THE MAX!' 는 한 가수 — 여기서도 하나로 묻는다"""
+    jn = {norm(n) for n in jnames}
+    by = {}
+    for s in merge(rows):
+        ba = s['ba']
+        # 베트남어·태국어·러시아어 가수(라틴 확장 글자 너머)는 한국 사람이 한글로 찾지 않아 묻지 않음
+        if not latin_only(ba) or any(c.isalpha() and ord(c) > 0x24F for c in ba):
+            continue
+        n = norm(ba)
+        if not n or n in jn:
+            continue
+        a = by.get(n)
+        if a is None:
+            a = by[n] = {'n': ba, 's': [], 'c': 0, 'names': []}
+        a['c'] += 1
+        if ba not in a['names']:
+            a['names'].append(ba)
+        if len(a['s']) < 2 and s['bt'] not in a['s']:
+            a['s'].append(s['bt'])
+    return sorted(by.values(), key=lambda a: (-a['c'], a['n']))
+
+
 # ---------------------------------------------------------------------------
 # Gemini
 # ---------------------------------------------------------------------------
@@ -369,6 +400,20 @@ ko — 한국 팬들이 흔히 쓰는 한글 이름
 - 사람 이름은 일본어 읽기대로 성 이름 순서 (米津玄師 → 요네즈 켄시). 여럿이면 원래 구분자 그대로 (米津玄師 & 宇多田ヒカル → 요네즈 켄시 & 우타다 히카루).
 - 가나·한자·로마자를 남기지 않는다 (숫자는 그대로).
 - 읽기를 모르는 이름은 ""."""
+
+KART_PROMPT = """너는 한국 가요와 팝송을 잘 아는 사람이다. 한국의 노래방 앱에서 가수 이름이 영어·로마자로만 적혀 있어 한글로 찾으면 안 나온다. 한국 사람이 그 가수를 한글로 찾을 때 쓰는 이름을 만든다.
+
+입력은 JSON 배열이다. 가수마다 n(노래방 곡 목록의 가수 이름 그대로), s(그 가수의 곡 제목 한두 개 — 누구인지 가리는 데만 쓴다).
+출력은 같은 순서로 {"n", "ko"} 하나씩. n 은 입력 그대로. ko 는 한글 이름 배열 (많아야 셋, 한국에서 가장 흔히 쓰는 것을 맨 앞에).
+
+ko — 한국 사람이 그 가수를 부르는 한글 이름
+- 한국 가수·그룹은 한국에서 쓰는 이름. 영어 이름과 따로 널리 알려진 한국 이름이 있으면 그것을 맨 앞에, 영어 이름을 읽은 소리를 그다음에.
+  (MC THE MAX → 엠씨더맥스, DAY6 → 데이식스, 10CM → 십센치, K.Will → 케이윌, AKMU → 악뮤 · 악동뮤지션, BTS → 방탄소년단 · 비티에스, god → 지오디, SEVENTEEN → 세븐틴, IU → 아이유, NCT DREAM → 엔시티 드림, (G)I-DLE → 아이들 · 여자아이들)
+- 외국 가수는 한국에서 흔히 쓰는 한글 표기. (Taylor Swift → 테일러 스위프트, Beatles → 비틀즈, Ed Sheeran → 에드 시런, Maroon 5 → 마룬 파이브 · 마룬5, Queen → 퀸)
+- 숫자는 한국에서 부르는 대로 (2AM → 투에이엠, 4MEN → 포맨, 10CM → 십센치). 숫자를 그대로 쓰는 게 흔하면 그것도 (마룬5).
+- 여럿이면 원래 구분자 그대로 (A & B → 에이 & 비). feat·with·vs 는 그대로 둬도 된다.
+- 영어 알파벳을 남기지 않는다.
+- 누구인지 모르거나 읽기가 애매한 한두 글자 이름(M, J, T)은 곡 제목으로 누구인지 알 때만, 모르면 []."""
 
 
 class Quota(Exception):
@@ -491,6 +536,8 @@ class Gemini:
 SONG_SCHEMA = {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
     'k': {'type': 'STRING'}, 'ko': {'type': 'STRING'}, 'read': {'type': 'STRING'}, 'tie': {'type': 'STRING'}},
     'required': ['k', 'ko', 'read', 'tie'], 'propertyOrdering': ['k', 'ko', 'read', 'tie']}}
+KART_SCHEMA = {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+    'n': {'type': 'STRING'}, 'ko': {'type': 'ARRAY', 'items': {'type': 'STRING'}}}, 'required': ['n', 'ko'], 'propertyOrdering': ['n', 'ko']}}
 ARTIST_SCHEMA = {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
     'n': {'type': 'STRING'}, 'ko': {'type': 'STRING'}}, 'required': ['n', 'ko'], 'propertyOrdering': ['n', 'ko']}}
 
@@ -523,6 +570,37 @@ def tidy_artist(r):
     if RE_KANA.search(ko) or RE_HAN.search(ko) or not RE_KO.search(ko) or re.search('[A-Za-z]', bare):
         ko = ''
     return ko
+
+
+def tidy_kart(r):
+    """(0.7.8) 다른 가수 한글 이름 — 한글이 있고 가나·한자·영어 알파벳이 없는 것만, 같은 이름(띄어쓰기만 다름)은 하나, 많아야 셋"""
+    out = []
+    vals = r.get('ko') if isinstance(r, dict) else r
+    if isinstance(vals, str):
+        vals = [vals]
+    for v in vals or []:
+        ko = clean(v, 60)
+        bare = re.sub(r'(?i)\b(feat|ft|with|vs)\b\.?', '', ko)
+        if not ko or RE_KANA.search(ko) or RE_HAN.search(ko) or not RE_KO.search(ko) or re.search('[A-Za-z]', bare):
+            continue
+        if any(norm(x) == norm(ko) for x in out):
+            continue
+        out.append(ko)
+        if len(out) >= 3:
+            break
+    return out
+
+
+def ask_kart(gem, batch, log):
+    out, model = gem.ask(KART_PROMPT, [{'n': a['n'], 's': a['s']} for a in batch], KART_SCHEMA)
+    names = {a['n'] for a in batch}
+    got = {}
+    for r in out:
+        if isinstance(r, dict) and r.get('n') in names and r['n'] not in got:
+            got[r['n']] = tidy_kart(r)
+    if len(got) < len(batch):
+        log.append('  답이 빠진 가수 %d명 (다음에 다시)' % (len(batch) - len(got)))
+    return got, model
 
 
 def ask_songs(gem, batch, log):
@@ -564,14 +642,23 @@ def read_json(p, empty):
 
 
 def load_state():
-    """지금까지 만든 것: {열쇠: [ko, read, tie, read2]}, {가수: ko}"""
+    """지금까지 만든 것: {열쇠: [ko, read, tie, read2]}, {가수: ko}, (0.7.8) {다른 가수: [한글 이름…]}"""
     j = read_json(OUT, {})
     songs = {r[0]: r[1:5] for r in j.get('songs', [])}
     artists = {r[0]: r[1] for r in j.get('artists', [])}
-    return songs, artists
+    kart = {r[0]: list(r[1:]) for r in j.get('kart', []) if r}
+    return songs, artists, kart
 
 
-def write_out(songs, artists, total, log):
+def kart_fixes():
+    """ja-fix.json 의 kart: {가수: 한글 이름 또는 [이름…]} — 묻기 전에도 ja.json 에 들어감 (Claude 가 먼저 적어 둔 것 포함)"""
+    out = {}
+    for n, v in (read_json(FIX, {}).get('kart', {}) or {}).items():
+        out[n] = tidy_kart({'ko': v})
+    return out
+
+
+def write_out(songs, artists, total, log, kart=None):
     """ja.json 쓰기 (고침 파일을 덮어씀). 바뀐 것이 없으면 그대로"""
     fix = read_json(FIX, {})
     fs = fix.get('songs', {}) or {}
@@ -588,15 +675,19 @@ def write_out(songs, artists, total, log):
         rows.append([k] + v)
     arts = [[n, fa.get(n, ko)] for n, ko in sorted(artists.items())]
     old = read_json(OUT, {})
-    if old.get('songs') == rows and old.get('artists') == arts:
+    km = dict(kart if kart is not None else {r[0]: list(r[1:]) for r in old.get('kart', []) if r})
+    km.update(kart_fixes())
+    karts = [[n] + v for n, v in sorted(km.items()) if v]
+    if old.get('songs') == rows and old.get('artists') == arts and old.get('kart', []) == karts:
         return False
     out = {
         'version': now_kst().strftime('%Y-%m-%d %H:%M'),
         'v': 1,
-        'note': '일본 곡 한국어 뜻 (메아리). songs = [번호 열쇠(T TJ · K 금영, 띄어 여럿), 뜻, 읽는 소리, 쓰인 곳, 사전 읽기], artists = [가수, 한글 이름]',
+        'note': '일본 곡 한국어 뜻 (메아리). songs = [번호 열쇠(T TJ · K 금영, 띄어 여럿), 뜻, 읽는 소리, 쓰인 곳, 사전 읽기], artists = [가수, 한글 이름], kart = [영어·로마자 이름 가수, 한글 이름, 다른 한글 이름…] (0.7.8~)',
         'total': total,
         'songs': rows,
         'artists': arts,
+        'kart': karts,
     }
     tmp = OUT.with_suffix('.tmp')
     tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -637,8 +728,8 @@ def run_sample(gem, songs, artists, log):
     log.append('ja-sample.json 저장: 곡 %d · 가수 %d · 빠짐 %d' % (len(out['songs']), len(out['artists']), len(out['missing'])))
 
 
-def run_full(gem, songs, artists, log):
-    done_s, done_a = load_state()
+def run_full(gem, songs, artists, log, kart_todo=None):
+    done_s, done_a, done_k = load_state()
     # 표본에서 만든 것도 쓴다 (같은 물음)
     smp = read_json(SAMPLE, {})
     for r in smp.get('songs', []):
@@ -653,11 +744,24 @@ def run_full(gem, songs, artists, log):
         have.update(k.split())
     todo_a = [a for a in artists if a['n'] not in done_a]
     todo_s = [s for s in songs if not any(n in have for n in s['k'].split())]
-    log.append('할 것: 가수 %d / %d · 곡 %d / %d' % (len(todo_a), len(artists), len(todo_s), len(songs)))
+    kart_todo = kart_todo or []
+    fixed_k = kart_fixes()
+    todo_k = [a for a in kart_todo if a['n'] not in done_k and a['n'] not in fixed_k]
+    log.append('할 것: 가수 %d / %d · 곡 %d / %d · 다른 가수 한글 이름 %d / %d' % (
+        len(todo_a), len(artists), len(todo_s), len(songs), len(todo_k), len(kart_todo)))
     end = time.time() + RUN_MINUTES * 60
-    total = {'songs': len(songs), 'artists': len(artists)}
+    total = {'songs': len(songs), 'artists': len(artists), 'kart': len(kart_todo)}
+
+    def out():
+        return write_out(done_s, done_a, total, log, done_k)
+
     try:
-        for todo, size, fn, done in ((todo_a, ARTIST_BATCH, ask_artists, done_a), (todo_s, SONG_BATCH, ask_songs, done_s)):
+        for todo, size, fn, done in ((todo_a, ARTIST_BATCH, ask_artists, done_a), (todo_s, SONG_BATCH, ask_songs, done_s),
+                                     (todo_k, KART_BATCH, ask_kart, done_k)):
+            if fn is ask_kart:
+                got_n = set(' '.join(done_s).split())
+                if any(a['n'] not in done_a for a in artists) or any(not any(n in got_n for n in s['k'].split()) for s in songs):
+                    break  # (0.7.8) 다른 가수 이름은 일본 곡이 다 끝난 뒤에 (무료 한도를 같은 프로젝트에서 나눠 씀)
             i = 0
             fails = 0
             while i < len(todo) and time.time() < end:
@@ -674,14 +778,16 @@ def run_full(gem, songs, artists, log):
                 for k, v in got.items():
                     done[k] = v
                 i += len(batch)
-                write_out(done_s, done_a, total, log)
+                out()
     except Quota as e:
         log.append(str(e) + ' — 다음 실행에 이어서 해요')
-    write_out(done_s, done_a, total, log)
+    out()
     have = set(' '.join(done_s).split())
     left_s = sum(1 for s in songs if not any(n in have for n in s['k'].split()))
-    log.append('ja.json: 곡 %d (남은 곡 %d) · 가수 %d (남은 가수 %d)' % (
-        len(done_s), left_s, len(done_a), sum(1 for a in artists if a['n'] not in done_a)))
+    log.append('ja.json: 곡 %d (남은 곡 %d) · 가수 %d (남은 가수 %d) · 다른 가수 한글 이름 %d (남은 %d, 빈칸 %d)' % (
+        len(done_s), left_s, len(done_a), sum(1 for a in artists if a['n'] not in done_a),
+        len(done_k) + len(fixed_k), sum(1 for a in kart_todo if a['n'] not in done_k and a['n'] not in fixed_k),
+        sum(1 for v in done_k.values() if not v)))
 
 
 def main():
@@ -697,9 +803,10 @@ def main():
     try:
         rows = load_rows(log, a.db)
         songs, artists = japanese(rows)
+        kart_todo = others(rows, [a['n'] for a in artists])
         kanji = sum(1 for s in songs if RE_HAN.search(s['bt']))
-        log.append('일본 곡 %d (한자 제목 %d · 괄호 %d) · 가수 %d' % (
-            len(songs), kanji, sum(1 for s in songs if PAREN.search(s['t'])), len(artists)))
+        log.append('일본 곡 %d (한자 제목 %d · 괄호 %d) · 가수 %d · 영어·로마자 이름의 다른 가수 %d' % (
+            len(songs), kanji, sum(1 for s in songs if PAREN.search(s['t'])), len(artists), len(kart_todo)))
         if a.stats:
             return 0
         mode = 'sample' if a.sample else 'full' if a.full else 'auto'
@@ -720,7 +827,7 @@ def main():
         if mode == 'sample':
             run_sample(gem, songs, artists, log)
         else:
-            run_full(gem, songs, artists, log)
+            run_full(gem, songs, artists, log, kart_todo)
         log.append('Gemini 요청 %d번 (%s)' % (gem.calls, ', '.join('%s %d' % kv for kv in gem.used.items()) or '성공 없음'))
         return 0
     except BadKey as e:
